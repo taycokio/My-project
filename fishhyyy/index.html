@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Mikio's Beach & Coral Reef Adventure</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+  body{overflow:hidden;background:#4fc3f7;font-family:'Segoe UI',system-ui,sans-serif}
+  canvas{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
+  canvas:active{cursor:grabbing}
+  #startOverlay{
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle,rgba(2,45,75,.3),rgba(1,18,32,.75));
+    backdrop-filter:blur(6px);z-index:50;transition:opacity .6s,visibility .6s
+  }
+  #startOverlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+  .title-card{text-align:center;color:#fff;padding:24px;animation:floatT 3s ease-in-out infinite}
+  .title-card h1{font-size:clamp(28px,6vw,52px);font-weight:800;text-shadow:0 6px 24px rgba(0,0,0,.45);margin-bottom:8px}
+  .title-card p{font-size:clamp(14px,2.5vw,18px);color:#e0f7fa;margin-bottom:26px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+  #playBtn{
+    padding:18px 54px;font-size:24px;font-weight:800;letter-spacing:2px;color:#013a54;
+    background:linear-gradient(135deg,#fff59d,#ffd54f,#ffb300);border:none;border-radius:999px;
+    cursor:pointer;box-shadow:0 10px 30px rgba(255,193,7,.55),inset 0 2px 4px #fff;transition:transform .18s
+  }
+  #playBtn:hover{transform:scale(1.07)}
+  @keyframes floatT{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  #topBar{
+    position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;
+    pointer-events:none;z-index:20;gap:10px;flex-wrap:wrap
+  }
+  .glass{
+    background:rgba(255,255,255,.84);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.95);
+    border-radius:14px;padding:10px 15px;color:#053b50;box-shadow:0 6px 20px rgba(0,60,100,.18);
+    pointer-events:auto;transition:background .5s,color .5s
+  }
+  body.night .glass{background:rgba(8,22,42,.8);color:#e0f7fa;border-color:rgba(100,220,255,.28)}
+  .stat-row{display:flex;align-items:center;gap:14px;font-weight:700;font-size:14px}
+  .xp-wrap{width:110px;height:9px;background:rgba(0,0,0,.14);border-radius:99px;overflow:hidden;margin-top:4px}
+  body.night .xp-wrap{background:rgba(255,255,255,.15)}
+  #xpFill{height:100%;width:15%;background:linear-gradient(90deg,#26c6da,#00e676);transition:width .3s}
+  #toolbar{
+    position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;
+    justify-content:center;z-index:20;width:max-content;max-width:95vw
+  }
+  .btn{
+    border:none;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:700;cursor:pointer;
+    background:rgba(255,255,255,.9);color:#034059;box-shadow:0 4px 14px rgba(0,0,0,.18);
+    backdrop-filter:blur(8px);transition:transform .15s,background .3s,color .3s
+  }
+  body.night .btn{background:rgba(12,32,58,.88);color:#b2ebf2;border:1px solid rgba(100,220,255,.25)}
+  .btn:hover{transform:translateY(-2px)}
+  #shopModal{
+    position:fixed;inset:0;background:rgba(1,16,28,.65);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;z-index:40;padding:16px
+  }
+  #shopModal.open{display:flex}
+  .shop-box{
+    background:#fff;color:#053b50;border-radius:18px;padding:20px;width:100%;max-width:440px;
+    box-shadow:0 16px 40px rgba(0,0,0,.4);max-height:85vh;overflow-y:auto
+  }
+  body.night .shop-box{background:#0a1d36;color:#e0f7fa;border:1px solid rgba(100,220,255,.3)}
+  .shop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .shop-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(2,136,209,.08);margin-bottom:8px}
+  .buy-btn{background:#0288d1;color:#fff;border:none;padding:7px 13px;border-radius:8px;font-weight:700;cursor:pointer}
+  .buy-btn:disabled{background:#90a4ae;cursor:not-allowed}
+  .hidden-ui{opacity:0 !important;pointer-events:none !important}
+</style>
+</head>
+<body>
+<div id="startOverlay">
+  <div class="title-card">
+    <h1>🏝️ Mikio's Beach &amp; Coral Reef</h1>
+    <p>Explore from the sunny beach shore to the deep reef with Mikio, Jiro, Jose &amp; Angel</p>
+    <button id="playBtn">▶ PLAY</button>
+  </div>
+</div>
+<div id="topBar" class="ui-el">
+  <div class="glass">
+    <div class="stat-row">
+      <span>🐟 Mikio Lv.<span id="lvlTxt">1</span></span>
+      <span>🪙 <span id="coinTxt">30</span></span>
+      <span id="zoneTxt">🏖️ Shallow Beach</span>
+    </div>
+    <div class="xp-wrap"><div id="xpFill"></div></div>
+  </div>
+  <div class="glass" style="font-size:12px;line-height:1.45">
+    <b>Swim Side-to-Side:</b> WASD / Arrows or Tap Water<br>
+    <b>Stroke / Drag Fish:</b> Pet &amp; Toss • <b>Double-Tap:</b> Drop Food
+  </div>
+</div>
+<div id="toolbar" class="ui-el">
+  <button class="btn" id="feedBtn">🍤 Drop Food</button>
+  <button class="btn" id="beachBtn">🏖️ Go to Beach</button>
+  <button class="btn" id="themeBtn">🌙 Night Mode</button>
+  <button class="btn" id="shopBtn">🛍️ Reef Shop</button>
+  <button class="btn" id="soundBtn">🔊 Sound: On</button>
+  <button class="btn" id="hideUiBtn">👁️ Hide UI</button>
+</div>
+<button class="btn" id="showUiBtn" style="position:fixed;bottom:16px;right:16px;display:none;z-index:25">👁️ Show UI</button>
+<div id="shopModal">
+  <div class="shop-box">
+    <div class="shop-head"><h2>🛍️ Beach &amp; Reef Shop</h2><button class="btn" id="closeShop" style="padding:6px 12px">✕</button></div>
+    <div id="shopList"></div>
+  </div>
+</div>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+let W, H, dpr;
+const WORLD_W = 3200;
+let camX = 0;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+let gameStarted = false, isNight = false, soundOn = true;
+let coins = 30, xp = 0, level = 1, koiSkin = 'kohaku', hasCastle = false, hasShip = false;
+
+let audioCtx = null;
+function playTone(freq, type = 'sine', dur = 0.15, vol = 0.11) {
+  if (!soundOn) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(freq * 1.45, audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+
+const keys = {};
+addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+const ptr = { sx: 0, sy: 0, wx: 500, wy: 300, vx: 0, vy: 0, drag: null, target: null };
+const bubbles = [], ripples = [], foods = [], hearts = [], pearls = [], weeds = [], rocks = [], corals = [], bgReef = [], fishes = [];
+
+for (let i = 0; i < 24; i++) {
+  bgReef.push({ x: i * 160, h: 70 + Math.random() * 110, w: 90 + Math.random() * 80 });
+}
+for (let i = 0; i < 36; i++) {
+  weeds.push({ x: 680 + i * 72 + (Math.random() * 25 - 12), seg: 7 + Math.floor(Math.random() * 5), len: 16 + Math.random() * 8, p: Math.random() * 6.28, h: 125 + Math.random() * 35 });
+}
+for (let i = 0; i < 22; i++) {
+  rocks.push({ x: 720 + i * 115 + (Math.random() * 40 - 20), rx: 45 + Math.random() * 50, ry: 22 + Math.random() * 24, col: i % 2 ? '#90a4ae' : '#78909c' });
+}
+const cCols = ['#ff5252', '#ff4081', '#ffab40', '#e040fb', '#ff6e40', '#26c6da'];
+for (let i = 0; i < 30; i++) {
+  corals.push({ x: 700 + i * 84 + (Math.random() * 30 - 15), t: i % 3, col: cCols[i % 6], sc: 0.85 + Math.random() * 0.55, p: Math.random() * 6.28 });
+}
+
+const beachPeople = [
+  { x: 140, skin: '#f4c29f', hair: '#2c1810', outfit: '#ff5252', pose: 'wave',  label: 'Maya' },
+  { x: 265, skin: '#e0a982', hair: '#1a1a1a', outfit: '#29b6f6', pose: 'sit',   label: 'Liam' },
+  { x: 410, skin: '#f7d1b5', hair: '#5d4037', outfit: '#ffca28', pose: 'feed',  label: 'Mia' },
+  { x: 520, skin: '#c68642', hair: '#111111', outfit: '#66bb6a', pose: 'stand', label: 'Noah' }
+];
+
+const chest = { x: 2450, openTimer: 0 };
+
+fishes.push({ player: true, name: 'Mikio', t: 'koi', x: 780, y: H * 0.52, vx: 1.5, vy: 0, ang: 0, spd: 0, tp: 0, r: 40, hap: 0, sc: 1.15 });
+
+const initialFriends = [
+  { name: 'Jiro',    t: 'clown',  sc: 0.80, x: 920,  y: 0.42 },
+  { name: 'Jose',    t: 'tang',   sc: 0.90, x: 1350, y: 0.38 },
+  { name: 'Angel',   t: 'angel',  sc: 0.92, x: 1120, y: 0.62 },
+  { name: 'Luna',    t: 'jelly',  sc: 0.90, x: 1850, y: 0.45 },
+  { name: 'Bubbles', t: 'turtle', sc: 1.08, x: 1620, y: 0.52 },
+  { name: 'Sunny',   t: 'clown',  sc: 0.74, x: 2150, y: 0.60 },
+  { name: 'Rio',     t: 'tang',   sc: 0.84, x: 2680, y: 0.44 }
+];
+
+function spawnFish(cfg, idx = fishes.length) {
+  fishes.push({
+    player: false, name: cfg.name, t: cfg.t,
+    x: cfg.x || (900 + Math.random() * 1800),
+    y: H * (cfg.y || (0.32 + Math.random() * 0.4)),
+    vx: (idx % 2 ? 1 : -1) * 1.3, vy: (Math.random() - 0.5) * 0.5,
+    ang: 0, spd: 0, tp: Math.random() * 6, r: 34 * cfg.sc, hap: 0, sc: cfg.sc, wt: Math.random() * 100
+  });
+}
+initialFriends.forEach((f, i) => spawnFish(f, i));
+
+const ripple = (x, y, m = 60) => ripples.push({ x, y, r: 6, m, a: 0.75 });
+const heart = (x, y) => hearts.push({ x: x + (Math.random() * 24 - 12), y: y - 16, vy: -1.3 - Math.random() * 0.6, a: 1, s: 14 + Math.random() * 4 });
+
+function getWaterSurfaceY() { return Math.max(135, H * 0.24); }
+
+function getFloorY(wx) {
+  const deepY = H - 44;
+  const shoreY = getWaterSurfaceY() - 28;
+  if (wx <= 180) return shoreY;
+  if (wx >= 760) return deepY;
+  const k = (wx - 180) / (760 - 180);
+  const smooth = k * k * (3 - 2 * k);
+  return shoreY + (deepY - shoreY) * smooth;
+}
+
+function dropFood(wx, wy, count = 6, kind = 'pellet') {
+  const surf = getWaterSurfaceY();
+  for (let i = 0; i < count; i++) {
+    foods.push({
+      x: wx + (Math.random() * 50 - 25),
+      y: Math.max(surf + 6, wy + (Math.random() * 20 - 10)),
+      vy: 0.55 + Math.random() * 0.45,
+      w: Math.random() * 6.28, r: kind === 'shrimp' ? 5.5 : 4.5, kind
+    });
+  }
+  ripple(wx, Math.max(surf + 6, wy), 75);
+  playTone(520, 'sine', 0.14, 0.1);
+}
+
+function gainXP(amount) {
+  xp += amount;
+  const needed = level * 30;
+  if (xp >= needed) {
+    xp -= needed; level++;
+    const mikio = fishes[0];
+    mikio.sc = Math.min(1.65, 1.15 + (level - 1) * 0.06);
+    mikio.r = 40 * (mikio.sc / 1.15);
+    playTone(660, 'triangle', 0.3, 0.16);
+    for (let i = 0; i < 6; i++) heart(mikio.x, mikio.y);
+  }
+  document.getElementById('lvlTxt').textContent = level;
+  document.getElementById('xpFill').style.width = `${Math.min(100, (xp / (level * 30)) * 100)}%`;
+}
+
+function updateCoins(delta) {
+  coins += delta;
+  document.getElementById('coinTxt').textContent = coins;
+}
+
+c.addEventListener('pointerdown', e => {
+  if (!gameStarted) return;
+  ptr.sx = e.clientX; ptr.sy = e.clientY;
+  ptr.wx = ptr.sx + camX; ptr.wy = ptr.sy;
+  ripple(ptr.wx, ptr.wy, 55);
+
+  for (let i = pearls.length - 1; i >= 0; i--) {
+    const p = pearls[i];
+    if (Math.hypot(ptr.wx - p.x, ptr.wy - p.y) < 30) {
+      pearls.splice(i, 1); updateCoins(p.val); playTone(880, 'sine', 0.18, 0.14); heart(p.x, p.y); return;
+    }
+  }
+
+  if (Math.hypot(ptr.wx - chest.x, ptr.wy - (H - 52)) < 50 && chest.openTimer <= 0) {
+    chest.openTimer = 180; updateCoins(12); playTone(740, 'triangle', 0.25, 0.15);
+    for (let k = 0; k < 10; k++) bubbles.push({ x: chest.x + (Math.random() * 24 - 12), y: H - 55, r: 4 + Math.random() * 5, vy: -1.8 - Math.random(), w: Math.random() * 6 });
+    heart(chest.x, H - 70); return;
+  }
+
+  for (let i = fishes.length - 1; i >= 0; i--) {
+    const f = fishes[i];
+    if (Math.hypot(ptr.wx - f.x, ptr.wy - f.y) < f.r * 1.4) {
+      ptr.drag = f; ptr.target = null; f.hap = 1; heart(f.x, f.y); playTone(440, 'sine', 0.12, 0.1); return;
+    }
+  }
+
+  const surf = getWaterSurfaceY();
+  ptr.target = { x: Math.max(380, Math.min(WORLD_W - 60, ptr.wx)), y: Math.max(surf + 26, Math.min(getFloorY(ptr.wx) - 24, ptr.wy)), life: 100 };
+  playTone(320, 'sine', 0.1, 0.06);
+});
+
+c.addEventListener('pointermove', e => {
+  ptr.vx = e.clientX - ptr.sx; ptr.vy = e.clientY - ptr.sy;
+  ptr.sx = e.clientX; ptr.sy = e.clientY;
+  ptr.wx = ptr.sx + camX; ptr.wy = ptr.sy;
+  if (!gameStarted) return;
+  if (!ptr.drag && Math.hypot(ptr.vx, ptr.vy) > 2) {
+    fishes.forEach(f => {
+      if (Math.hypot(ptr.wx - f.x, ptr.wy - f.y) < f.r * 1.25) {
+        f.hap = Math.min(1, f.hap + 0.08);
+        if (Math.random() < 0.2) {
+          heart(f.x, f.y); ripple(ptr.wx, ptr.wy, 35);
+          if (Math.random() < 0.25) pearls.push({ x: f.x, y: f.y, vy: 0.7, val: 2 });
+        }
+      }
+    });
+  }
+});
+
+addEventListener('pointerup', () => {
+  if (ptr.drag) {
+    ptr.drag.vx = ptr.vx * 0.45; ptr.drag.vy = ptr.vy * 0.45;
+    ripple(ptr.drag.x, ptr.drag.y, 80); playTone(380, 'sine', 0.15, 0.1);
+  }
+  ptr.drag = null;
+});
+
+c.addEventListener('dblclick', e => {
+  if (gameStarted) dropFood(e.clientX + camX, e.clientY, 6, Math.random() < 0.4 ? 'shrimp' : 'pellet');
+});
+
+document.getElementById('playBtn').onclick = () => {
+  gameStarted = true; document.getElementById('startOverlay').classList.add('hidden'); playTone(580, 'triangle', 0.25, 0.15);
+};
+document.getElementById('feedBtn').onclick = () => dropFood(fishes[0].x + (Math.random() * 140 - 70), getWaterSurfaceY() + 10, 7, 'shrimp');
+document.getElementById('beachBtn').onclick = () => { ptr.target = { x: 540, y: getWaterSurfaceY() + 45, life: 160 }; playTone(480, 'sine', 0.15, 0.1); };
+document.getElementById('themeBtn').onclick = (e) => {
+  isNight = !isNight; document.body.classList.toggle('night', isNight);
+  e.target.textContent = isNight ? '☀️ Day Mode' : '🌙 Night Mode'; playTone(isNight ? 360 : 620, 'sine', 0.2, 0.1);
+};
+document.getElementById('soundBtn').onclick = (e) => { soundOn = !soundOn; e.target.textContent = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off'; };
+document.getElementById('hideUiBtn').onclick = () => { document.querySelectorAll('.ui-el').forEach(el => el.classList.add('hidden-ui')); document.getElementById('showUiBtn').style.display = 'block'; };
+document.getElementById('showUiBtn').onclick = () => { document.querySelectorAll('.ui-el').forEach(el => el.classList.remove('hidden-ui')); document.getElementById('showUiBtn').style.display = 'none'; };
+
+const shopItems = [
+  { id: 'gold',   name: '✨ Golden Emperor Koi Skin', cost: 15, action: () => { koiSkin = 'gold'; } },
+  { id: 'galaxy', name: '🌌 Neon Galaxy Koi Skin',    cost: 30, action: () => { koiSkin = 'galaxy'; } },
+  { id: 'castle', name: '🏰 Coral Castle Decor',      cost: 20, action: () => { hasCastle = true; } },
+  { id: 'ship',   name: '⛵ Sunken Pirate Ship',      cost: 25, action: () => { hasShip = true; } },
+  { id: 'manta',  name: '🦈 Adopt Baby Stingray (Ray)', cost: 35, action: () => { spawnFish({ name: 'Ray', t: 'tang', sc: 1.08 }); } }
+];
+const bought = new Set();
+
+function renderShop() {
+  const list = document.getElementById('shopList'); list.innerHTML = '';
+  shopItems.forEach(item => {
+    const isOwned = bought.has(item.id);
+    const row = document.createElement('div'); row.className = 'shop-item';
+    row.innerHTML = `<span><b>${item.name}</b><br><small>Cost: 🪙 ${item.cost}</small></span>`;
+    const btn = document.createElement('button'); btn.className = 'buy-btn';
+    btn.textContent = isOwned ? 'Owned' : 'Buy'; btn.disabled = isOwned || coins < item.cost;
+    btn.onclick = () => {
+      if (coins >= item.cost && !isOwned) { updateCoins(-item.cost); bought.add(item.id); item.action(); playTone(780, 'triangle', 0.22, 0.15); renderShop(); }
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+}
+document.getElementById('shopBtn').onclick = () => { renderShop(); document.getElementById('shopModal').classList.add('open'); };
+document.getElementById('closeShop').onclick = () => document.getElementById('shopModal').classList.remove('open');
+
+
+function drawBeachAndPeople(t, surfY) {
+  [85, 340].forEach((px, idx) => {
+    const baseY = getFloorY(px) + 4;
+    ctx.save();
+    ctx.strokeStyle = isNight ? '#4e342e' : '#795548';
+    ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(px, baseY);
+    const topX = px + (idx === 0 ? 22 : -18), topY = baseY - 115;
+    ctx.quadraticCurveTo(px + 8, baseY - 60, topX, topY); ctx.stroke();
+
+    ctx.fillStyle = isNight ? '#1b5e20' : '#43a047';
+    for (let a = 0; a < 5; a++) {
+      const ang = -2.6 + a * 0.65 + Math.sin(t * 0.002 + a) * 0.06;
+      ctx.save(); ctx.translate(topX, topY); ctx.rotate(ang);
+      ctx.beginPath(); ctx.ellipse(26, 0, 30, 8, 0.2, 0, 6.28); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  });
+
+  const ux = 250, uy = getFloorY(ux) + 2;
+  ctx.save();
+  ctx.fillStyle = '#ff7043'; ctx.fillRect(ux - 28, uy - 2, 65, 5);
+  ctx.strokeStyle = '#eceff1'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(ux - 8, uy - 72); ctx.stroke();
+  ctx.fillStyle = '#ff5252';
+  ctx.beginPath(); ctx.arc(ux - 8, uy - 68, 42, Math.PI + 0.15, -0.15); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(ux - 8, uy - 68, 42, Math.PI + 0.7, -0.7); ctx.fill();
+  ctx.restore();
+
+  beachPeople.forEach((p, idx) => {
+    const py = getFloorY(p.x);
+    ctx.save(); ctx.translate(p.x, py);
+    ctx.font = '700 11px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = isNight ? '#e0f7fa' : '#013a54';
+    ctx.fillText(p.label, 0, -64);
+
+    if (p.pose === 'sit') {
+      ctx.fillStyle = p.outfit; ctx.fillRect(-9, -24, 18, 18);
+      ctx.fillStyle = p.skin; ctx.fillRect(4, -10, 18, 6);
+      ctx.beginPath(); ctx.arc(0, -33, 9, 0, 6.28); ctx.fill();
+      ctx.fillStyle = p.hair; ctx.beginPath(); ctx.arc(0, -35, 9.5, Math.PI, 6.28); ctx.fill();
+    } else {
+      ctx.fillStyle = p.skin;
+      ctx.fillRect(-6, -18, 5, 18); ctx.fillRect(2, -18, 5, 18);
+      ctx.fillStyle = p.outfit;
+      ctx.beginPath(); ctx.roundRect(-9, -38, 19, 22, 5); ctx.fill();
+
+      ctx.save(); ctx.translate(8, -34);
+      const waveAng = p.pose === 'wave' ? -2.2 + Math.sin(t * 0.008 + idx) * 0.45 : -0.6 + Math.sin(t * 0.004) * 0.25;
+      ctx.rotate(waveAng);
+      ctx.fillStyle = p.skin; ctx.fillRect(0, -2, 16, 4.5);
+      ctx.restore();
+
+      ctx.fillStyle = p.skin; ctx.beginPath(); ctx.arc(0, -47, 9, 0, 6.28); ctx.fill();
+      ctx.fillStyle = p.hair; ctx.beginPath(); ctx.arc(-1, -49, 9.5, Math.PI * 0.85, 6.4); ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  if (gameStarted && Math.random() < 0.004 && foods.length < 14) {
+    dropFood(560 + Math.random() * 140, surfY + 8, 3, 'pellet');
+  }
+}
+
+function drawScenery(t, surfY) {
+  ctx.save();
+  ctx.fillStyle = isNight ? 'rgba(10, 35, 65, 0.55)' : 'rgba(2, 119, 189, 0.22)';
+  bgReef.forEach(b => {
+    const px = b.x - camX * 0.45;
+    if (px > -150 && px < W + 150) {
+      ctx.beginPath(); ctx.arc(px, H - 30, b.w, Math.PI, 6.28); ctx.fill();
+    }
+  });
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(-camX, 0);
+
+  if (hasCastle) {
+    const cy = getFloorY(1050) + 4;
+    ctx.save(); ctx.translate(1050, cy);
+    ctx.fillStyle = isNight ? '#5c6bc0' : '#f48fb1';
+    ctx.fillRect(-35, -75, 70, 75); ctx.fillRect(-45, -95, 22, 95); ctx.fillRect(23, -95, 22, 95);
+    ctx.fillStyle = '#011627'; ctx.beginPath(); ctx.arc(0, 0, 16, Math.PI, 6.28); ctx.fill();
+    ctx.restore();
+  }
+  if (hasShip) {
+    const sy = getFloorY(2050) + 6;
+    ctx.save(); ctx.translate(2050, sy); ctx.rotate(-0.12);
+    ctx.fillStyle = isNight ? '#4e342e' : '#8d6e63';
+    ctx.beginPath(); ctx.moveTo(-55, -25); ctx.lineTo(55, -25); ctx.lineTo(35, 10); ctx.lineTo(-40, 10); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-5, -75, 6, 50);
+    ctx.restore();
+  }
+
+  weeds.forEach(s => {
+    if (s.x < camX - 80 || s.x > camX + W + 80) return;
+    const fy = getFloorY(s.x);
+    ctx.strokeStyle = isNight ? `hsla(${s.h + 30},90%,55%,.85)` : `hsla(${s.h},72%,38%,.85)`;
+    ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x, fy + 10);
+    for (let k = 1; k <= s.seg; k++) ctx.lineTo(s.x + Math.sin(t * 0.002 + s.p + k * 0.45) * k * 2.2, fy + 10 - k * s.len);
+    ctx.stroke();
+  });
+
+  rocks.forEach(r => {
+    if (r.x < camX - 120 || r.x > camX + W + 120) return;
+    const fy = getFloorY(r.x);
+    ctx.fillStyle = isNight ? '#37474f' : r.col;
+    ctx.beginPath(); ctx.ellipse(r.x, fy + 8, r.rx, r.ry, 0, Math.PI, 6.28); ctx.fill();
+    ctx.fillStyle = isNight ? '#546e7a' : '#cfd8dc';
+    ctx.beginPath(); ctx.ellipse(r.x - r.rx * 0.2, fy - r.ry * 0.35 + 8, r.rx * 0.42, r.ry * 0.25, -0.15, 0, 6.28); ctx.fill();
+  });
+
+  corals.forEach(cl => {
+    if (cl.x < camX - 100 || cl.x > camX + W + 100) return;
+    const fy = getFloorY(cl.x);
+    ctx.save(); ctx.translate(cl.x, fy + 6); ctx.scale(cl.sc, cl.sc);
+    const sw = Math.sin(t * 0.0015 + cl.p) * 3;
+    if (isNight) { ctx.shadowColor = cl.col; ctx.shadowBlur = 18; }
+    ctx.fillStyle = cl.col; ctx.strokeStyle = cl.col; ctx.lineCap = 'round';
+    if (cl.t === 0) {
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sw, -30, -16 + sw, -55);
+      ctx.moveTo(0, -18); ctx.quadraticCurveTo(10 + sw, -38, 22 + sw, -52); ctx.moveTo(-6, -34); ctx.lineTo(-26 + sw, -44); ctx.stroke();
+    } else if (cl.t === 1) {
+      ctx.beginPath(); ctx.arc(0, 0, 28, Math.PI, 6.28); ctx.fill();
+    } else {
+      [-12, 0, 12].forEach((ox, j) => {
+        const h = 34 + (j % 2) * 12; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox + sw * 0.6, -h); ctx.stroke();
+      });
+    }
+    ctx.restore();
+  });
+
+  const chestY = getFloorY(chest.x) + 4;
+  ctx.save(); ctx.translate(chest.x, chestY);
+  ctx.fillStyle = '#6d4c41'; ctx.fillRect(-24, -26, 48, 26);
+  ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3; ctx.strokeRect(-24, -26, 48, 26);
+  if (chest.openTimer > 0) {
+    chest.openTimer--;
+    ctx.fillStyle = '#ffeb3b'; ctx.shadowColor = '#ffeb3b'; ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.arc(0, -26, 14, Math.PI, 6.28); ctx.fill();
+  }
+  ctx.restore();
+
+  const sg = ctx.createLinearGradient(0, surfY, 0, H);
+  if (isNight) { sg.addColorStop(0, '#546e7a'); sg.addColorStop(1, '#263238'); }
+  else { sg.addColorStop(0, '#fff59d'); sg.addColorStop(0.35, '#ffe082'); sg.addColorStop(1, '#ffb300'); }
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.moveTo(0, getFloorY(0));
+  for (let wx = 0; wx <= WORLD_W; wx += 40) {
+    ctx.lineTo(wx, getFloorY(wx) + Math.sin(wx * 0.02) * 3);
+  }
+  ctx.lineTo(WORLD_W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  drawBeachAndPeople(t, surfY);
+  ctx.restore();
+}
+
+function drawCreature(f, t) {
+  ctx.save(); ctx.translate(f.x - camX, f.y);
+
+  ctx.save();
+  ctx.font = '700 12px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = isNight ? 'rgba(224,247,250,0.92)' : 'rgba(1,45,66,0.88)';
+  ctx.fillText(f.player ? `👑 ${f.name}` : f.name, 0, -28 * f.sc);
+  ctx.restore();
+
+  if (f.t === 'jelly') {
+    const pulse = Math.sin(t * 0.005 + f.tp) * 4;
+    ctx.shadowColor = '#ea80fc'; ctx.shadowBlur = isNight ? 24 : 10;
+    ctx.fillStyle = 'rgba(234, 128, 252, 0.78)';
+    ctx.beginPath(); ctx.arc(0, 0, (22 + pulse) * f.sc, Math.PI, 6.28); ctx.fill();
+    ctx.strokeStyle = 'rgba(248, 187, 208, 0.85)'; ctx.lineWidth = 2.5;
+    [-12, -4, 4, 12].forEach((tx, k) => {
+      ctx.beginPath(); ctx.moveTo(tx * f.sc, 0);
+      ctx.quadraticCurveTo((tx + Math.sin(t * 0.006 + k) * 8) * f.sc, 16 * f.sc, tx * f.sc, 30 * f.sc);
+      ctx.stroke();
+    });
+    ctx.restore(); return;
+  }
+
+  ctx.rotate(f.ang);
+  if (Math.cos(f.ang) < 0) ctx.scale(1, -1);
+  ctx.scale(f.sc, f.sc);
+  const wag = Math.sin(f.tp) * (0.28 + f.spd * 0.06);
+
+  if (f.hap > 0.05 || isNight) {
+    ctx.shadowColor = isNight ? 'rgba(100,255,218,0.55)' : `rgba(255,245,140,${f.hap * 0.85})`;
+    ctx.shadowBlur = isNight ? 16 : 22;
+  }
+
+  if (f.t === 'turtle') {
+    ctx.fillStyle = '#4db6ac'; ctx.beginPath(); ctx.ellipse(26, 0, 11, 8, 0, 0, 6.28); ctx.fill();
+    ctx.save(); ctx.translate(8, 12); ctx.rotate(wag * 1.2);
+    ctx.beginPath(); ctx.ellipse(0, 10, 6, 16, 0.3, 0, 6.28); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(-2, 2, 24, Math.PI, 6.28); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(30, -3, 3, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(31, -3, 1.6, 0, 6.28); ctx.fill();
+    ctx.restore(); return;
+  }
+
+  let c1 = '#ff4d1a', c2 = '#ff8533', c3 = '#fff3e6', tc = '#ff6b35';
+  if (f.t === 'koi' && koiSkin === 'gold') { c1 = '#ff8f00'; c2 = '#ffd54f'; c3 = '#fff8e1'; tc = '#ffb300'; }
+  else if (f.t === 'koi' && koiSkin === 'galaxy') { c1 = '#311b92'; c2 = '#7c4dff'; c3 = '#18ffff'; tc = '#e040fb'; }
+  else if (f.t === 'clown') { c1 = '#ff5722'; c2 = '#ff7043'; c3 = '#ffab91'; tc = '#ff5722'; }
+  else if (f.t === 'tang') { c1 = '#0288d1'; c2 = '#03a9f4'; c3 = '#4fc3f7'; tc = '#ffeb3b'; }
+  else if (f.t === 'angel') { c1 = '#fbc02d'; c2 = '#ffee58'; c3 = '#fff9c4'; tc = '#fdd835'; }
+
+  ctx.save(); ctx.translate(-32, 0); ctx.rotate(wag); ctx.fillStyle = tc;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-16, -26, -38, -30, -45, -16);
+  ctx.bezierCurveTo(-32, -4, -32, 4, -45, 16); ctx.bezierCurveTo(-38, 30, -16, 26, 0, 0); ctx.fill(); ctx.restore();
+
+  ctx.fillStyle = c1; ctx.beginPath();
+  f.t === 'angel' ? (ctx.moveTo(-14, -14), ctx.quadraticCurveTo(-8, -46 + wag * 10, 12, -14)) : (ctx.moveTo(-16, -15), ctx.quadraticCurveTo(-2, -34 + wag * 12, 14, -14));
+  ctx.closePath(); ctx.fill();
+
+  const bg = ctx.createLinearGradient(0, -22, 0, 22); bg.addColorStop(0, c1); bg.addColorStop(0.5, c2); bg.addColorStop(1, c3);
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(40, 0); ctx.bezierCurveTo(30, -22, -12, -24, -34, 0); ctx.bezierCurveTo(-12, 24, 30, 22, 40, 0); ctx.closePath(); ctx.fill();
+
+  if (f.t === 'koi' && koiSkin === 'kohaku') {
+
+
+    ctx.fillStyle = 'rgba(215,38,0,.85)'; ctx.beginPath(); ctx.ellipse(6, -6, 11, 6, -0.2, 0, 6.28); ctx.ellipse(-14, -4, 8, 5, 0.3, 0, 6.28); ctx.fill();
+  } else if (f.t === 'clown') {
+    ctx.fillStyle = '#fff'; [-12, 8].forEach(s => { ctx.fillRect(s - 3.5, -16, 7, 32); });
+  } else if (f.t === 'tang') {
+    ctx.fillStyle = '#1a237e'; ctx.beginPath(); ctx.ellipse(-4, -3, 18, 8, 0, 0, 6.28); ctx.fill();
+  } else if (f.t === 'angel') {
+    ctx.fillStyle = 'rgba(38,50,56,.75)'; [-10, 6].forEach(s => { ctx.fillRect(s - 2.5, -17, 5, 34); });
+  }
+
+  ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(24, -5, 5.2, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(25.2, -5, 2.9, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(26.2, -6.1, 1.1, 0, 6.28); ctx.fill();
+  ctx.restore();
+}
+
+function loop(t) {
+  const surfY = getWaterSurfaceY();
+
+  const mikio = fishes[0];
+  const targetCam = Math.max(0, Math.min(WORLD_W - W, mikio.x - W * 0.45));
+  camX += (targetCam - camX) * 0.08;
+
+  const zEl = document.getElementById('zoneTxt');
+  if (mikio.x < 780) zEl.textContent = '🏖️ Sunny Beach Shore';
+  else if (mikio.x < 1950) zEl.textContent = '🪸 Vibrant Coral Garden';
+  else zEl.textContent = '⚓ Deep Sunken Reef';
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, surfY);
+  if (isNight) { skyGrad.addColorStop(0, '#040d1a'); skyGrad.addColorStop(1, '#0d2544'); }
+  else { skyGrad.addColorStop(0, '#b3e5fc'); skyGrad.addColorStop(1, '#e1f5fe'); }
+  ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, W, surfY);
+
+  ctx.save();
+  ctx.fillStyle = isNight ? '#fffde7' : '#ffd54f';
+  ctx.shadowColor = isNight ? '#fff9c4' : '#ffb300'; ctx.shadowBlur = 30;
+  ctx.beginPath(); ctx.arc(W * 0.85, surfY * 0.42, 26, 0, 6.28); ctx.fill();
+  ctx.restore();
+
+  const waterGrad = ctx.createLinearGradient(0, surfY, 0, H);
+  if (isNight) { waterGrad.addColorStop(0, '#0a2747'); waterGrad.addColorStop(0.5, '#041326'); waterGrad.addColorStop(1, '#010811'); }
+  else { waterGrad.addColorStop(0, '#4fc3f7'); waterGrad.addColorStop(0.45, '#03a9f4'); waterGrad.addColorStop(1, '#0277bd'); }
+  ctx.fillStyle = waterGrad; ctx.fillRect(0, surfY, W, H - surfY);
+
+  ctx.save();
+  ctx.fillStyle = isNight ? 'rgba(100,220,255,0.22)' : 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.moveTo(0, surfY);
+  for (let sx = 0; sx <= W; sx += 25) {
+    ctx.lineTo(sx, surfY + Math.sin((sx + camX) * 0.025 + t * 0.004) * 4);
+  }
+  ctx.lineTo(W, surfY + 8); ctx.lineTo(0, surfY + 8); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  for (let i = 0; i < 8; i++) {
+    const rx = (i * 420 - camX * 0.85) + Math.sin(t * 0.0005 + i) * 40;
+    const rg = ctx.createLinearGradient(rx, surfY, rx + 130, H * 0.9);
+    rg.addColorStop(0, isNight ? 'rgba(100,220,255,.12)' : 'rgba(255,255,255,.28)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(rx - 35, surfY); ctx.lineTo(rx + 50, surfY); ctx.lineTo(rx + 220, H); ctx.lineTo(rx - 90, H); ctx.closePath(); ctx.fill();
+  }
+
+  drawScenery(t, surfY);
+
+  if (ptr.target && ptr.target.life > 0) {
+    ptr.target.life--;
+    ctx.strokeStyle = `rgba(255,255,255,${ptr.target.life / 100})`;
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ptr.target.x - camX, ptr.target.y, 14, 0, 6.28); ctx.stroke();
+  }
+
+  if (Math.random() < 0.22) {
+    const bx = 450 + Math.random() * (WORLD_W - 500);
+    bubbles.push({ x: bx, y: getFloorY(bx) - 10, r: 2 + Math.random() * 5, vy: -0.9 - Math.random() * 1.3, w: Math.random() * 6.28 });
+  }
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i]; b.y += b.vy; b.x += Math.sin(t * 0.003 + b.w) * 0.5;
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(b.x - camX, b.y, b.r, 0, 6.28); ctx.fill(); ctx.stroke();
+    if (b.y < surfY + 4) bubbles.splice(i, 1);
+  }
+
+  for (let i = pearls.length - 1; i >= 0; i--) {
+    const p = pearls[i], floor = getFloorY(p.x) - 8;
+    if (p.y < floor) p.y += p.vy;
+    ctx.fillStyle = '#fff9c4'; ctx.shadowColor = '#ffd54f'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(p.x - camX, p.y, 8, 0, 6.28); ctx.fill(); ctx.shadowBlur = 0;
+  }
+
+  for (let i = foods.length - 1; i >= 0; i--) {
+    const fd = foods[i]; fd.y += fd.vy; fd.x += Math.sin(t * 0.004 + fd.w) * 0.35;
+    ctx.fillStyle = fd.kind === 'shrimp' ? '#ff4081' : '#ff6f00';
+    ctx.beginPath(); ctx.arc(fd.x - camX, fd.y, fd.r, 0, 6.28); ctx.fill();
+    let ate = false;
+    for (const f of fishes) {
+      if (Math.hypot(f.x - fd.x, f.y - fd.y) < f.r) {
+        foods.splice(i, 1); f.hap = 1; heart(f.x, f.y); ripple(fd.x, fd.y, 40);
+        gainXP(f.player ? 10 : 4); playTone(600, 'sine', 0.1, 0.08);
+        ate = true; break;
+      }
+    }
+    if (!ate && fd.y > getFloorY(fd.x) - 6) foods.splice(i, 1);
+  }
+
+  fishes.forEach((f, idx) => {
+    if (ptr.drag === f) {
+      f.x += (ptr.wx - f.x) * 0.25; f.y += (ptr.wy - f.y) * 0.25; f.vx = ptr.vx * 0.2; f.vy = ptr.vy * 0.2;
+    } else if (f.t === 'jelly') {
+      f.y += Math.sin(t * 0.002 + f.tp) * 0.45; f.x += Math.cos(t * 0.001 + f.tp) * 0.25;
+    } else {
+      let mv = false;
+      if (f.player) {
+        if (keys['w'] || keys['arrowup']) { f.vy -= 0.46; mv = true; ptr.target = null; }
+        if (keys['s'] || keys['arrowdown']) { f.vy += 0.46; mv = true; ptr.target = null; }
+        if (keys['a'] || keys['arrowleft']) { f.vx -= 0.46; mv = true; ptr.target = null; }
+        if (keys['d'] || keys['arrowright']) { f.vx += 0.46; mv = true; ptr.target = null; }
+        if (!mv && ptr.target && ptr.target.life > 0) {
+          const dx = ptr.target.x - f.x, dy = ptr.target.y - f.y, d = Math.hypot(dx, dy);
+          if (d > 12) { f.vx += (dx / d) * 0.36; f.vy += (dy / d) * 0.36; mv = true; }
+          else ptr.target = null;
+        }
+      }
+      if (!mv && foods.length > 0) {
+        const tg = foods[idx % foods.length], dx = tg.x - f.x, dy = tg.y - f.y, d = Math.hypot(dx, dy);
+        if (d > 5) { f.vx += (dx / d) * 0.25; f.vy += (dy / d) * 0.25; }
+      } else if (!mv) {
+        if (f.player && Math.hypot(f.vx, f.vy) < 1.1) { f.vx += Math.cos(t * 0.0008) * 0.04; f.vy += Math.sin(t * 0.0011) * 0.03; }
+        else if (!f.player) {
+          if (--f.wt <= 0) { f.wt = 60 + Math.random() * 120; f.vx += (Math.random() - 0.5) * 2.1; f.vy += (Math.random() - 0.5) * 1.1; }
+          if (Math.hypot(f.vx, f.vy) < 0.9) f.vx *= 1.05;
+        }
+      }
+      f.vx *= 0.95; f.vy *= 0.95; f.x += f.vx; f.y += f.vy;
+
+      const minX = 390, maxX = WORLD_W - 60;
+      const topY = surfY + 24, botY = getFloorY(f.x) - 24;
+      if (f.x < minX) { f.x = minX; f.vx = Math.abs(f.vx) * 0.7 + 0.6; }
+      if (f.x > maxX) { f.x = maxX; f.vx = -Math.abs(f.vx) * 0.7 - 0.6; }
+      if (f.y < topY) { f.y = topY; f.vy = Math.abs(f.vy) * 0.7 + 0.3; }
+      if (f.y > botY) { f.y = botY; f.vy = -Math.abs(f.vy) * 0.7 - 0.4; }
+    }
+    f.spd = Math.hypot(f.vx, f.vy);
+    if (f.spd > 0.15) {
+      let d = Math.atan2(f.vy, f.vx) - f.ang;
+      while (d < -Math.PI) d += 6.28; while (d > Math.PI) d -= 6.28;
+      f.ang += d * 0.12;
+    }
+    f.tp += 0.14 + f.spd * 0.08; f.hap = Math.max(0, f.hap - 0.005);
+    drawCreature(f, t);
+  });
+
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i]; rp.r += 1.6; rp.a -= 0.015;
+    ctx.strokeStyle = `rgba(255,255,255,${rp.a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rp.x - camX, rp.y, rp.r, 0, 6.28); ctx.stroke();
+    if (rp.a <= 0 || rp.r >= rp.m) ripples.splice(i, 1);
+  }
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i]; h.y += h.vy; h.a -= 0.016;
+    ctx.save(); ctx.globalAlpha = Math.max(0, h.a); ctx.font = `${h.s}px sans-serif`; ctx.fillText('❤️', h.x - camX, h.y); ctx.restore();
+    if (h.a <= 0) hearts.splice(i, 1);
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>promptTohelp — AI Project Co-Pilot & Prompt Studio</title>
+<style>
+  :root{--bg:#0b0f19;--p1:#131a2a;--p2:#192236;--bd:rgba(148,163,184,.16);--tx:#f1f5f9;--mt:#94a3b8;--ac:#6366f1;--a2:#22d3ee;--ok:#10b981}
+  body.light{--bg:#f8fafc;--p1:#fff;--p2:#f1f5f9;--bd:rgba(15,23,42,.12);--tx:#0f172a;--mt:#475569;--ac:#4f46e5;--a2:#0284c7;--ok:#059669}
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+  body{background:var(--bg);color:var(--tx);min-height:100vh;transition:.25s}
+  header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 22px;border-bottom:1px solid var(--bd);background:var(--p1);position:sticky;top:0;z-index:20}
+  .logo{font-weight:800;font-size:20px;background:linear-gradient(135deg,var(--ac),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tbtn{border:1px solid var(--bd);background:var(--p2);color:var(--tx);padding:8px 13px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer}
+  .tbtn.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+  main{max-width:980px;margin:0 auto;padding:22px 16px 50px}
+  .hero{text-align:center;margin-bottom:22px}
+  .hero h1{font-size:clamp(22px,4.5vw,34px);font-weight:800;margin-bottom:6px}
+  .hero p{color:var(--mt);font-size:14.5px;max-width:620px;margin:0 auto}
+  .card{background:var(--p1);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:18px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:12px}
+  label{display:block;font-size:12px;font-weight:700;color:var(--mt);margin-bottom:5px;text-transform:uppercase}
+  input,select,textarea{width:100%;background:var(--p2);border:1px solid var(--bd);color:var(--tx);border-radius:11px;padding:11px 13px;font-size:14px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+  textarea{resize:vertical;min-height:88px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{background:var(--p2);border:1px solid var(--bd);color:var(--mt);padding:6px 12px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer}
+  .chip:hover{border-color:var(--a2);color:var(--tx)}
+  .pbtn{width:100%;padding:13px;border:none;border-radius:11px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--ac),#4f46e5);cursor:pointer}
+  .pbtn:hover{opacity:.95}
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .scard{background:var(--p1);border:1px solid var(--bd);border-radius:15px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+  .badge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(99,102,241,.18);color:var(--a2);width:max-content}
+  .prev{background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:12.5px;line-height:1.45;white-space:pre-wrap;max-height:155px;overflow-y:auto}
+  .acts{display:flex;gap:7px}
+  .sbtn{flex:1;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--p2);color:var(--tx);font-size:12px;font-weight:700;cursor:pointer}
+  .sbtn.cp{background:var(--ac);border-color:var(--ac);color:#fff}
+  .sbtn.dn{background:rgba(16,185,129,.15);border-color:var(--ok);color:var(--ok)}
+  .mwrap{height:9px;background:var(--p2);border-radius:99px;overflow:hidden;margin:6px 0 10px}
+  #sbar{height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#10b981);transition:.3s}
+  .view{display:none}.view.active{display:block}
+  .toast{position:fixed;bottom:18px;right:18px;background:var(--ok);color:#fff;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">⚡ promptTohelp</div>
+  <div class="tabs">
+    <button class="tbtn active" data-tab="copilot">🧭 Next-Step Co-Pilot</button>
+    <button class="tbtn" data-tab="fixer">✨ Prompt Upgrader</button>
+    <button class="tbtn" data-tab="vault">💾 Saved Vault (<span id="vc">0</span>)</button>
+    <button class="tbtn" id="thBtn">☀️ Theme</button>
+  </div>
+</header>
+<main>
+  <section id="copilot" class="view active">
+    <div class="hero">
+      <h1>Don't know what to ask AI next?</h1>
+      <p>Tell promptTohelp what you're building and where you are right now. It suggests smart next steps and writes the exact copy-paste prompts for you.</p>
+    </div>
+    <div class="card">
+      <div class="chips">
+        <span class="chip" data-p="Interactive 2D/3D browser game" data-c="game" data-s="Core gameplay works, need bigger upgrades">🎮 Browser Game</span>
+        <span class="chip" data-p="Modern portfolio or business website" data-c="web" data-s="Layout ready, need animations & mobile polish">🌐 Website / Web App</span>
+        <span class="chip" data-p="School research paper or reviewer" data-c="study" data-s="Have topic, need outline & deep explanations">📚 School & Study</span>
+        <span class="chip" data-p="Python automation script or app" data-c="code" data-s="Script runs, need error handling & UI">🐍 Python Tool</span>
+      </div>
+      <div class="grid2">
+        <div><label>1. What are you building or working on?</label><input id="pIn" placeholder="e.g., Dress characters man/woman, coral reef game, thesis..." /></div>
+        <div><label>2. Category</label>
+          <select id="cSel">
+            <option value="web">🌐 Website / Web App</option>
+            <option value="game">🎮 Game Development</option>
+            <option value="code">💻 Coding / Software</option>
+            <option value="study">📚 School / Research</option>
+            <option value="content">🎨 Content / Design</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:12px"><label>3. Current Progress or Goal (Optional)</label><input id="sIn" placeholder="e.g., Just starting out, or hosted on GitHub and want upgrades..." /></div>
+      <button class="pbtn" id="genBtn">🚀 Generate Next-Step Ideas & Pro Prompts</button>
+    </div>
+    <div id="rOut" class="rgrid"></div>
+  </section>
+  <section id="fixer" class="view">
+    <div class="hero">
+      <h1>Turn Messy Thoughts into Pro AI Prompts</h1>
+      <p>Type how you normally talk to AI, and promptTohelp restructures it with Role, Context, Constraints, and Output Format rules.</p>
+    </div>
+    <div class="card">
+      <div class="grid2">
+        <div><label>Your Rough Prompt</label><textarea id="rawP" placeholder="e.g., make me a login page that looks good on phone"></textarea></div>
+        <div>
+          <label>Target AI Style</label>
+          <select id="fMode">
+            <option value="code">💻 Clean Single-File Code</option>
+            <option value="design">🎨 UI/UX & Creative</option>
+            <option value="explain">🧠 Step-by-Step Teacher</option>
+            <option value="concise">⚡ Direct & No-Fluff</option>
+          </select>
+          <div style="margin-top:12px">
+            <label>Prompt Strength: <span id="sNum">0%</span></label>
+            <div class="mwrap"><div id="sbar"></div></div>
+            <p id="sTip" style="font-size:12px;color:var(--mt)">Type your rough prompt to score it.</p>
+          </div>
+        </div>
+      </div>
+      <button class="pbtn" id="upBtn">✨ Upgrade My Prompt</button>
+      <div id="upBox" style="display:none;margin-top:14px">
+        <label>Enhanced Master Prompt</label>
+        <div id="upTxt" class="prev" style="margin-bottom:10px"></div>
+        <div class="acts"><button class="sbtn cp" id="cpUp">📋 Copy</button><button class="sbtn" id="svUp">💾 Save</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="vault" class="view">
+    <div class="hero">
+      <h1>Your Saved Prompt Vault</h1>
+      <p>Automatically saved on your device so you can reuse your favorite prompts anytime.</p>
+    </div>
+    <div id="vList" class="rgrid"></div>
+  </section>
+</main>
+<div id="toast" class="toast">Copied!</div>
+<script>
+
+
+let vault=JSON.parse(localStorage.getItem('pth_v')||'[]'),rnd=1;
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2e3)};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('📋 Prompt copied!'));
+const save=(t,p)=>{vault.unshift({id:Date.now(),t,p});localStorage.setItem('pth_v',JSON.stringify(vault));renderV();toast('💾 Saved to Vault!')};
+
+function renderV(){
+  document.getElementById('vc').textContent=vault.length;
+  const l=document.getElementById('vList');
+  if(!vault.length){l.innerHTML='<div class="card" style="text-align:center;color:var(--mt)">No saved prompts yet. Generate or upgrade a prompt and click <b>Save</b>!</div>';return}
+  l.innerHTML='';
+  vault.forEach(x=>{
+    const d=document.createElement('div');d.className='scard';
+    d.innerHTML=`<div><span class="badge">Saved</span><h3 style="margin-top:5px;font-size:15px">${x.t}</h3></div><div class="prev">${x.p}</div><div class="acts"><button class="sbtn cp">📋 Copy</button><button class="sbtn dl">🗑️ Delete</button></div>`;
+    d.querySelector('.cp').onclick=()=>copy(x.p);
+    d.querySelector('.dl').onclick=()=>{vault=vault.filter(i=>i.id!==x.id);localStorage.setItem('pth_v',JSON.stringify(vault));renderV()};
+    l.appendChild(d);
+  });
+}
+renderV();
+
+document.querySelectorAll('.tbtn[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tbtn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');
+});
+
+document.getElementById('thBtn').onclick=()=>{
+  document.body.classList.toggle('light');
+  localStorage.setItem('pth_t',document.body.classList.contains('light')?'light':'dark');
+};
+if(localStorage.getItem('pth_t')==='light')document.body.classList.add('light');
+
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  document.getElementById('pIn').value=c.dataset.p;
+  document.getElementById('cSel').value=c.dataset.c;
+  document.getElementById('sIn').value=c.dataset.s;
+  rnd=1;gen();
+});
+
+function steps(p,c,s,r){
+  const n=p||'my project',st=s?`Current progress: ${s}.`:'';
+  const db={
+    game:[
+      {g:`Step ${r}.1 • Core Gameplay`,t:'Interactive Mechanics, Customization & Controls',d:'Build the main playable features with smooth desktop + mobile touch controls.',q:`Act as a senior HTML5 game developer. I am building "${n}". ${st}\n\nCreate interactive gameplay with:\n1. Clean, responsive mechanics (customization, movement, or rewards).\n2. Smooth 2D/2.5D animations and sound effects.\n3. Both desktop (keyboard/mouse) and mobile touch support.\nProvide complete, runnable single-file code.`},
+      {g:`Step ${r}.2 • Visuals & Atmosphere`,t:'2.5D Depth, Day/Night & Sound',d:'Add layered backgrounds, theme toggle, and procedural Web Audio.',q:`Act as a technical artist. Upgrade "${n}" (${st}) with layered parallax backgrounds, a Day/Night theme toggle, and lightweight procedural Web Audio sound effects (no external MP3 files).`},
+      {g:`Step ${r}.3 • Save & UI`,t:'Auto-Save & Start Screen',d:'Persist player progress with localStorage and add a clean PLAY overlay.',q:`Act as a game UI/UX designer. Add browser localStorage auto-save (with Reset), a Start Screen with a PLAY button, and a collapsible HUD to "${n}".`}
+    ],
+    web:[
+      {g:`Step ${r}.1 • UI/UX`,t:'Modern Responsive Polish',d:'Upgrade typography, card spacing, dark/light mode, and mobile layout.',q:`Act as a senior UI/UX engineer. Polish "${n}" (${st}) with modern card layout, smooth hover animations, mobile responsiveness, and a Dark/Light theme toggle. Provide complete HTML/CSS/JS.`},
+      {g:`Step ${r}.2 • Features`,t:'Auto-Save, Search & Copy',d:'Add localStorage persistence, instant filtering, and one-click sharing.',q:`Act as a full-stack developer. Add localStorage auto-save, instant search/filtering, and one-click copy/share buttons with toast feedback to "${n}".`},
+      {g:`Step ${r}.3 • Launch`,t:'Link Previews & Mobile Audit',d:'Optimize Open Graph tags for Messenger/social previews and fix mobile edge cases.',q:`Act as a web launch specialist. Add Open Graph meta tags for clean link previews and audit "${n}" for mobile Chrome/Safari compatibility.`}
+    ],
+    code:[
+      {g:`Step ${r}.1 • Reliability`,t:'Validation & Error Handling',d:'Prevent crashes from edge cases and organize into clean functions.',q:`Act as a principal engineer. Improve "${n}" (${st}) with input validation, error handling, and clean modular helper functions.`},
+      {g:`Step ${r}.2 • Usability`,t:'Interactive UI & Presets',d:'Add quick presets, status indicators, and keyboard shortcuts.',q:`Act as a developer experience engineer. Upgrade "${n}" (${st}) with an intuitive interface, quick presets, and clear feedback.`},
+      {g:`Step ${r}.3 • Scale`,t:'History & JSON/CSV Export',d:'Track session history and let users export results.',q:`Act as a senior developer. Add history logging and one-click JSON/CSV export to "${n}" with zero extra dependencies.`}
+    ],
+    study:[
+      {g:`Step ${r}.1 • Concepts`,t:'Simple Analogies & Breakdown',d:'Understand core ideas clearly before memorizing.',q:`Act as an expert tutor. Explain "${n}" (${st}) using simple everyday language, relatable analogies, a step-by-step breakdown, and common pitfalls.`},
+      {g:`Step ${r}.2 • Practice`,t:'Custom Quiz & Explanations',d:'Test yourself with 8 progressive questions and hidden answers.',q:`Act as a professor. Create 8 practice questions (easy to hard) for "${n}" (${st}), with step-by-step answers hidden at the bottom.`},
+      {g:`Step ${r}.3 • Summary`,t:'Structured Outline & Cheat Sheet',d:'Organize notes into a logical flow and 1-page review sheet.',q:`Act as an academic editor. Organize "${n}" into a logical outline with key takeaways and a concise 1-page study cheat sheet.`}
+    ],
+    content:[
+      {g:`Step ${r}.1 • Hooks`,t:'5 High-Retention Angles',d:'Generate 5 distinct openings for different audience moods.',q:`Act as a creative director. Write 5 attention-grabbing hooks for "${n}" (${st}) across curious, bold, storytelling, practical, and humorous angles.`},
+      {g:`Step ${r}.2 • Structure`,t:'Pacing & Visual Plan',d:'Map out flow, visual cues, and call-to-action.',q:`Act as a content strategist. Structure "${n}" with clear pacing, visual directions, and a strong call-to-action.`},
+      {g:`Step ${r}.3 • Repurpose`,t:'Multi-Platform Formats',d:'Turn one idea into short video, carousel, and captions.',q:`Act as a social media strategist. Adapt "${n}" into a short-form script, a 5-slide carousel outline, and 3 captions.`}
+    ]
+  };
+  return db[c]||db.web;
+}
+
+function gen(){
+  const p=document.getElementById('pIn').value.trim();
+  const c=document.getElementById('cSel').value;
+  const s=document.getElementById('sIn').value.trim();
+  const out=document.getElementById('rOut');
+  out.innerHTML='';
+  steps(p,c,s,rnd).forEach(x=>{
+    const d=document.createElement('div');d.className='scard';
+    d.innerHTML=`<div><span class="badge">${x.g}</span><h3 style="margin-top:6px;font-size:15px">${x.t}</h3></div><p style="font-size:12.5px;color:var(--mt)">${x.d}</p><div class="prev">${x.q}</div><div class="acts"><button class="sbtn cp">📋 Copy</button><button class="sbtn sv">💾 Save</button><button class="sbtn dn">Done → Next</button></div>`;
+    d.querySelector('.cp').onclick=()=>copy(x.q);
+    d.querySelector('.sv').onclick=()=>save(x.t,x.q);
+    d.querySelector('.dn').onclick=()=>{rnd++;document.getElementById('sIn').value=`Finished "${x.t}"`;gen();toast('🚀 Next stage ready!')};
+    out.appendChild(d);
+  });
+}
+
+document.getElementById('genBtn').onclick=()=>{rnd=1;gen()};
+
+const rawP=document.getElementById('rawP');
+rawP.oninput=()=>{
+  const v=rawP.value.trim();let sc=0;
+  if(v.length>12)sc+=25;if(v.length>45)sc+=20;
+  if(/for|because|using|website|app|game|school|phone/i.test(v))sc+=20;
+  if(/step|list|table|code|html|simple|clean|modern/i.test(v))sc+=20;
+  if(/no|without|avoid|only|must/i.test(v))sc+=15;
+  sc=Math.min(100,sc);
+  document.getElementById('sNum').textContent=sc+'%';
+  document.getElementById('sbar').style.width=sc+'%';
+  document.getElementById('sTip').textContent=sc<40?'Add what you are building and who it is for.':sc<75?'Good start! Click Upgrade to add Role & Rules.':'Strong prompt! Click Upgrade to polish.';
+};
+
+document.getElementById('upBtn').onclick=()=>{
+  const v=rawP.value.trim();if(!v){toast('⚠️ Enter a prompt first!');return}
+  const m={
+    code:['Act as a senior full-stack developer.','- Provide complete, runnable, bug-free single-file code.\n- Ensure desktop and mobile responsiveness.\n- Briefly list setup steps.'],
+    design:['Act as a senior product designer.','- Focus on visual hierarchy, contrast, spacing, and smooth animations.\n- Suggest 2–3 creative UX upgrades.'],
+    explain:['Act as an expert teacher and debugger.','- Use simple everyday words and short sentences.\n- Break down into numbered steps and explain root causes.'],
+    concise:['Act as a direct, high-signal assistant.','- State the core answer first with zero filler.\n- Use scannable bullet points.']
+  }[document.getElementById('fMode').value];
+  const up=`${m[0]}\n\nGoal:\n"${v}"\n\nConstraints & Format:\n${m[1]}`;
+  document.getElementById('upTxt').textContent=up;
+  document.getElementById('upBox').style.display='block';
+  document.getElementById('cpUp').onclick=()=>copy(up);
+  document.getElementById('svUp').onclick=()=>save(v.slice(0,32)+'...',up);
+};
+
+gen();
+</script>
+</body>
+</html>
